@@ -86,3 +86,49 @@ sv_status sv_probabilities(const statevector *sv, double *out, size_t out_len)
     }
     return SV_OK;
 }
+
+sv_status sv_apply_1q(statevector *sv, const gate1 u, int target)
+{
+    if (sv == NULL || u == NULL)
+        return SV_ERR_INVALID_ARG;
+    if (target < 0 || target >= sv->num_qubits)
+        return SV_ERR_INVALID_QUBIT;
+
+    const size_t stride = (size_t)1 << target;
+
+    for (size_t i = 0; i < sv->size; i++) {
+        if ((i >> target) & 1)
+            continue;
+        size_t j = i | stride;
+
+        cplx a0 = sv->amplitudes[i];
+        cplx a1 = sv->amplitudes[j];
+        sv->amplitudes[i] = u[0] * a0 + u[1] * a1;
+        sv->amplitudes[j] = u[2] * a0 + u[3] * a1;
+    }
+    return SV_OK;
+}
+
+sv_status sv_cnot(statevector *sv, int control, int target)
+{
+    if (sv == NULL)
+        return SV_ERR_INVALID_ARG;
+    if (control < 0 || control >= sv->num_qubits ||
+        target  < 0 || target  >= sv->num_qubits)
+        return SV_ERR_INVALID_QUBIT;
+    if (control == target)
+        return SV_ERR_INVALID_ARG;
+
+    const size_t tbit = (size_t)1 << target;
+
+    for (size_t i = 0; i < sv->size; i++) {
+        if ((i >> target) & 1)
+            continue;
+        if ((i >> control) & 1) {
+            cplx temp = sv->amplitudes[i];
+            sv->amplitudes[i] = sv->amplitudes[i | tbit];
+            sv->amplitudes[i | tbit] = temp;
+        }
+    }
+    return SV_OK;
+}

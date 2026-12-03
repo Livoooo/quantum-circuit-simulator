@@ -11,11 +11,11 @@ else
 endif
 
 BUILD := build
-SRCS  := src/statevector.c main.c
+SRCS  := src/statevector.c src/gate.c main.c
 OBJS  := $(SRCS:%.c=$(BUILD)/%.o)
 BIN   := test_sv
 
-.PHONY: all test clean
+.PHONY: all test clean re
 
 all: $(BIN)
 
@@ -26,10 +26,14 @@ $(BUILD)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-test: $(BIN)sanitizers
+test: $(BIN)
 	./$(BIN)
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf $(BUILD) $(BIN)
+
+re:
+	$(MAKE) clean
+	$(MAKE) all
 
 -include $(OBJS:.o=.d)
